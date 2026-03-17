@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>Clicker from ii</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<style>
+body {
+    margin: 0;
+    font-family: Arial;
+    background: radial-gradient(circle, #050010, #000);
+    color: white;
+    text-align: center;
+}
+
+h1 {
+    color: #ff00ff;
+    text-shadow: 0 0 20px #ff00ff;
+}
+
+button {
+    padding: 15px;
+    margin: 10px;
+    border-radius: 15px;
+    border: none;
+    background: #ff00ff;
+    color: white;
+    box-shadow: 0 0 20px #ff00ff;
+    cursor: pointer;
+    transition: 0.2s;
+}
+
+button:hover {
+    transform: scale(1.1);
+}
+
+.score {
+    font-size: 40px;
+}
+
+.panel {
+    margin-top: 20px;
+}
+
+.particle {
+    position: absolute;
+    color: #ff00ff;
+    animation: float 1s linear forwards;
+}
+
+@keyframes float {
+    to {
+        transform: translateY(-80px);
+        opacity: 0;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<h1>⚡ Clicker from ii ⚡</h1>
+
+<div class="score">Очки: <span id="score">0</span></div>
+<div>Сила: <span id="power">1</span></div>
+
+<button onclick="clickBtn(event)">🔥 КЛИК 🔥</button>
+
+<div class="panel">
+    <h2>🛒 Магазин</h2>
+    <button onclick="buyPower()">+1 сила (<span id="cost1">10</span>)</button>
+    <button onclick="buyAuto()">Авто (+1/сек) (<span id="cost2">50</span>)</button>
+</div>
+
+<div class="panel">
+    <h2>🧠 Буст</h2>
+    <button onclick="boost()">x2 на 10 сек (100)</button>
+</div>
+
+<div class="panel">
+    <h2>🏆 Достижения</h2>
+    <div id="achievements"></div>
+</div>
+
+<div class="panel">
+    <h2>🌍 ТВОЙ ТОП</h2>
+    <div id="leaderboard"></div>
+</div>
+
+<script>
+let score = 0;
+let power = 1;
+let auto = 0;
+let cost1 = 10;
+let cost2 = 50;
+let boostActive = false;
+let achievements = [];
+
+// загрузка
+function load(){
+    let s = JSON.parse(localStorage.getItem("clickerSave"));
+    if(s){
+        score=s.score;
+        power=s.power;
+        auto=s.auto;
+        cost1=s.cost1;
+        cost2=s.cost2;
+        achievements=s.achievements || [];
+    }
+}
+
+// сохранение
+function save(){
+    localStorage.setItem("clickerSave", JSON.stringify({
+        score,power,auto,cost1,cost2,achievements
+    }));
+
+    // сохраняем рекорд
+    let best = localStorage.getItem("best") || 0;
+    if(score > best){
+        localStorage.setItem("best", score);
+    }
+}
+
+// клик
+function clickBtn(e){
+    let gain = boostActive ? power*2 : power;
+    score += gain;
+
+    particle(e, "+"+gain);
+    checkAchievements();
+    update();
+}
+
+// частицы
+function particle(e,text){
+    let p=document.createElement("div");
+    p.className="particle";
+    p.innerText=text;
+    p.style.left=e.clientX+"px";
+    p.style.top=e.clientY+"px";
+    document.body.appendChild(p);
+    setTimeout(()=>p.remove(),1000);
+}
+
+// покупки
+function buyPower(){
+    if(score>=cost1){
+        score-=cost1;
+        power++;
+        cost1=Math.floor(cost1*1.5);
+        update();
+    }
+}
+
+function buyAuto(){
+    if(score>=cost2){
+        score-=cost2;
+        auto++;
+        cost2=Math.floor(cost2*1.7);
+        update();
+    }
+}
+
+// буст
+function boost(){
+    if(score>=100 && !boostActive){
+        score-=100;
+        boostActive=true;
+        setTimeout(()=>boostActive=false,10000);
+        update();
+    }
+}
+
+// авто
+setInterval(()=>{
+    score+=auto;
+    update();
+},1000);
+
+// достижения
+function checkAchievements(){
+    if(score>=100 && !achievements.includes("100")){
+        achievements.push("100");
+    }
+    if(score>=1000 && !achievements.includes("1000")){
+        achievements.push("1000");
+    }
+}
+
+// вывод достижений
+function renderAchievements(){
+    let div=document.getElementById("achievements");
+    div.innerHTML="";
+    achievements.forEach(a=>{
+        let el=document.createElement("div");
+        el.innerText="✔ "+a+" очков";
+        div.appendChild(el);
+    });
+}
+
+// локальный топ
+function renderLeaderboard(){
+    let best = localStorage.getItem("best") || 0;
+    document.getElementById("leaderboard").innerText =
+        "🏆 Рекорд: " + best;
+}
+
+// обновление
+function update(){
+    document.getElementById("score").innerText=score;
+    document.getElementById("power").innerText=power;
+    document.getElementById("cost1").innerText=cost1;
+    document.getElementById("cost2").innerText=cost2;
+
+    renderAchievements();
+    renderLeaderboard();
+    save();
+}
+
+load();
+update();
+</script>
+
+</body>
+</html>
